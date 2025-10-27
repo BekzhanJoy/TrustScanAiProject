@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import LandingPage from '@/pages/LandingPage';
 import Dashboard from '@/pages/Dashboard';
 import ScanPage from '@/pages/ScanPage';
+import ProfilePage from '@/pages/ProfilePage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -18,6 +19,33 @@ function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [language, setLanguage] = useState('ru');
+
+  const toastMessages = {
+    ru: {
+      loginSuccess: 'Вход выполнен успешно',
+      loginError: 'Неверные учетные данные',
+      registerSuccess: 'Регистрация прошла успешно',
+      registerError: 'Ошибка регистрации',
+      logoutSuccess: 'Вы вышли из системы',
+      loading: 'Загрузка...'
+    },
+    en: {
+      loginSuccess: 'Login successful',
+      loginError: 'Invalid credentials',
+      registerSuccess: 'Registration successful',
+      registerError: 'Registration failed',
+      logoutSuccess: 'Logged out successfully',
+      loading: 'Loading...'
+    },
+    kz: {
+      loginSuccess: 'Кіру сәтті аяқталды',
+      loginError: 'Жарамсыз тіркелгі деректері',
+      registerSuccess: 'Тіркеу сәтті аяқталды',
+      registerError: 'Тіркеу қатесі',
+      logoutSuccess: 'Жүйеден шықтыңыз',
+      loading: 'Жүктелуде...'
+    }
+  };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -47,10 +75,10 @@ function App() {
       localStorage.setItem('token', response.data.token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
       setUser(response.data.user);
-      toast.success(language === 'ru' ? 'Вход выполнен успешно' : 'Login successful');
+      toast.success(toastMessages[language].loginSuccess);
       return true;
     } catch (error) {
-      toast.error(language === 'ru' ? 'Неверные учетные данные' : 'Invalid credentials');
+      toast.error(toastMessages[language].loginError);
       return false;
     }
   };
@@ -65,10 +93,10 @@ function App() {
       localStorage.setItem('token', response.data.token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
       setUser(response.data.user);
-      toast.success(language === 'ru' ? 'Регистрация прошла успешно' : 'Registration successful');
+      toast.success(toastMessages[language].registerSuccess);
       return true;
     } catch (error) {
-      toast.error(language === 'ru' ? 'Ошибка регистрации' : 'Registration failed');
+      toast.error(toastMessages[language].registerError);
       return false;
     }
   };
@@ -77,14 +105,14 @@ function App() {
     localStorage.removeItem('token');
     delete axios.defaults.headers.common['Authorization'];
     setUser(null);
-    toast.success(language === 'ru' ? 'Вы вышли из системы' : 'Logged out successfully');
+    toast.success(toastMessages[language].logoutSuccess);
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <div className="text-lg text-gray-600">
-          {language === 'ru' ? 'Загрузка...' : 'Loading...'}
+          {toastMessages[language].loading}
         </div>
       </div>
     );
@@ -125,6 +153,16 @@ function App() {
             element={
               user ? (
                 <ScanPage user={user} logout={logout} language={language} setLanguage={setLanguage} />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              user ? (
+                <ProfilePage user={user} logout={logout} language={language} setLanguage={setLanguage} />
               ) : (
                 <Navigate to="/" replace />
               )
