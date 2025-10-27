@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Shield, LogOut, ArrowLeft, Search } from 'lucide-react';
+import { Shield, LogOut, ArrowLeft, Search, User, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { Progress } from '@/components/ui/progress';
 
 const ScanPage = ({ user, logout, language, setLanguage }) => {
   const [scanType, setScanType] = useState('shop');
@@ -27,7 +28,13 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
       trustScore: 'Оценка доверия',
       riskLevel: 'Уровень риска',
       details: 'Детали анализа',
+      characteristics: 'Характеристики оценки',
       logout: 'Выйти',
+      analyze: 'Проверить',
+      profile: 'Профиль',
+      scanning: 'Проверка...',
+      scanComplete: 'Проверка завершена',
+      scanFailed: 'Ошибка проверки',
       scanTypes: {
         shop: 'Онлайн-магазин',
         instagram: 'Instagram',
@@ -52,6 +59,17 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
         facebook: 'https://facebook.com/username',
         twitter: 'https://twitter.com/username',
         tiktok: 'https://tiktok.com/@username'
+      },
+      characteristicNames: {
+        security: 'Безопасность',
+        trust_signals: 'Сигналы доверия',
+        domain_quality: 'Качество домена',
+        transparency: 'Прозрачность',
+        social_proof: 'Социальное доказательство',
+        account_authenticity: 'Подлинность аккаунта',
+        activity_level: 'Уровень активности',
+        trust_indicators: 'Индикаторы доверия',
+        engagement: 'Вовлеченность'
       }
     },
     en: {
@@ -64,7 +82,13 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
       trustScore: 'Trust Score',
       riskLevel: 'Risk Level',
       details: 'Analysis Details',
+      characteristics: 'Score Characteristics',
       logout: 'Logout',
+      analyze: 'Analyze',
+      profile: 'Profile',
+      scanning: 'Scanning...',
+      scanComplete: 'Scan completed',
+      scanFailed: 'Scan failed',
       scanTypes: {
         shop: 'Online Shop',
         instagram: 'Instagram',
@@ -89,6 +113,71 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
         facebook: 'https://facebook.com/username',
         twitter: 'https://twitter.com/username',
         tiktok: 'https://tiktok.com/@username'
+      },
+      characteristicNames: {
+        security: 'Security',
+        trust_signals: 'Trust Signals',
+        domain_quality: 'Domain Quality',
+        transparency: 'Transparency',
+        social_proof: 'Social Proof',
+        account_authenticity: 'Account Authenticity',
+        activity_level: 'Activity Level',
+        trust_indicators: 'Trust Indicators',
+        engagement: 'Engagement'
+      }
+    },
+    kz: {
+      newScan: 'Жаңа тексеру',
+      scanType: 'Тексеру түрі',
+      urlLabel: 'URL немесе пайдаланушы аты',
+      scanButton: 'Тексеру',
+      backToDashboard: 'Басқару тақтасына қайту',
+      results: 'Тексеру нәтижелері',
+      trustScore: 'Сенім бағасы',
+      riskLevel: 'Тәуекел деңгейі',
+      details: 'Талдау мәліметтері',
+      characteristics: 'Баға сипаттамалары',
+      logout: 'Шығу',
+      analyze: 'Тексеру',
+      profile: 'Профиль',
+      scanning: 'Тексерілуде...',
+      scanComplete: 'Тексеру аяқталды',
+      scanFailed: 'Тексеру қатесі',
+      scanTypes: {
+        shop: 'Интернет дүкені',
+        instagram: 'Instagram',
+        telegram: 'Telegram',
+        whatsapp: 'WhatsApp',
+        vk: 'VK',
+        facebook: 'Facebook',
+        twitter: 'Twitter',
+        tiktok: 'TikTok'
+      },
+      riskLevels: {
+        low: 'Төмен тәуекел',
+        medium: 'Орташа тәуекел',
+        high: 'Жоғары тәуекел'
+      },
+      placeholders: {
+        shop: 'https://example-shop.com',
+        instagram: 'https://instagram.com/username',
+        telegram: 'https://t.me/username',
+        whatsapp: 'https://wa.me/...',
+        vk: 'https://vk.com/username',
+        facebook: 'https://facebook.com/username',
+        twitter: 'https://twitter.com/username',
+        tiktok: 'https://tiktok.com/@username'
+      },
+      characteristicNames: {
+        security: 'Қауіпсіздік',
+        trust_signals: 'Сенім сигналдары',
+        domain_quality: 'Домен сапасы',
+        transparency: 'Ашықтық',
+        social_proof: 'Әлеуметтік дәлел',
+        account_authenticity: 'Аккаунт шынайылығы',
+        activity_level: 'Белсенділік деңгейі',
+        trust_indicators: 'Сенім индикаторлары',
+        engagement: 'Қатысу'
       }
     }
   };
@@ -106,9 +195,9 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
         url: url
       });
       setResult(response.data);
-      toast.success(language === 'ru' ? 'Проверка завершена' : 'Scan completed');
+      toast.success(t.scanComplete);
     } catch (error) {
-      toast.error(language === 'ru' ? 'Ошибка проверки' : 'Scan failed');
+      toast.error(t.scanFailed);
     } finally {
       setLoading(false);
     }
@@ -125,6 +214,13 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
       default:
         return 'risk-medium';
     }
+  };
+
+  const getExplanations = () => {
+    if (!result) return [];
+    if (language === 'ru') return result.scan.explanations;
+    if (language === 'kz') return result.explanations_kz || result.scan.explanations;
+    return result.explanations_en || result.scan.explanations;
   };
 
   return (
@@ -152,10 +248,23 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
               >
                 EN
               </button>
-              <button className="lang-btn disabled" disabled data-testid="lang-btn-kz">
+              <button
+                className={`lang-btn ${language === 'kz' ? 'active' : ''}`}
+                onClick={() => setLanguage('kz')}
+                data-testid="lang-btn-kz"
+              >
                 KZ
               </button>
             </div>
+            <Button
+              variant="outline"
+              onClick={() => navigate('/profile')}
+              className="profile-btn"
+              data-testid="header-profile-btn"
+            >
+              <User className="btn-icon" />
+              {t.profile}
+            </Button>
             <Button
               variant="outline"
               onClick={logout}
@@ -222,11 +331,7 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
                 data-testid="scan-submit-btn"
               >
                 <Search className="btn-icon" />
-                {loading
-                  ? language === 'ru'
-                    ? 'Проверка...'
-                    : 'Scanning...'
-                  : t.scanButton}
+                {loading ? t.scanning : t.scanButton}
               </Button>
             </form>
           </Card>
@@ -251,16 +356,40 @@ const ScanPage = ({ user, logout, language, setLanguage }) => {
                 </div>
               </div>
 
+              {/* Score Characteristics Breakdown */}
+              {result.characteristics && (
+                <div className="characteristics-section" data-testid="characteristics-section">
+                  <h3 className="characteristics-title">{t.characteristics}</h3>
+                  <div className="characteristics-grid">
+                    {Object.entries(result.characteristics).map(([key, data]) => (
+                      <div key={key} className="characteristic-item" data-testid={`characteristic-${key}`}>
+                        <div className="characteristic-header">
+                          <span className="characteristic-name">{t.characteristicNames[key] || key}</span>
+                          <span className="characteristic-score" data-testid={`score-${key}`}>
+                            {data.score}/{data.max}
+                          </span>
+                        </div>
+                        <Progress 
+                          value={(data.score / data.max) * 100} 
+                          className="characteristic-progress"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="result-details">
-                <h3 className="details-title">{t.details}</h3>
+                <h3 className="details-title">
+                  <AlertCircle className="details-icon" />
+                  {t.details}
+                </h3>
                 <ul className="details-list" data-testid="result-explanations">
-                  {(language === 'ru' ? result.scan.explanations : result.explanations_en).map(
-                    (explanation, index) => (
-                      <li key={index} className="detail-item" data-testid={`explanation-${index}`}>
-                        {explanation}
-                      </li>
-                    )
-                  )}
+                  {getExplanations().map((explanation, index) => (
+                    <li key={index} className="detail-item" data-testid={`explanation-${index}`}>
+                      {explanation}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </Card>
