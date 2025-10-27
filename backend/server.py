@@ -451,20 +451,24 @@ async def create_scan(scan_data: ScanRequest, current_user: User = Depends(get_c
         url=scan_data.url,
         trust_score=analysis['score'],
         risk_level=analysis['risk_level'],
-        explanations=analysis['explanations']['ru'],  # Store both languages
+        explanations=analysis['explanations']['ru'],  # Store Russian as default
         checks=analysis['checks']
     )
     
     # Save to database
     scan_doc = scan_result.model_dump()
     scan_doc['created_at'] = scan_doc['created_at'].isoformat()
-    scan_doc['explanations_en'] = analysis['explanations']['en']  # Store English separately
+    scan_doc['explanations_en'] = analysis['explanations']['en']
+    scan_doc['explanations_kz'] = analysis['explanations']['kz']
+    scan_doc['characteristics'] = analysis['characteristics']
     
     await db.scans.insert_one(scan_doc)
     
     return {
         'scan': scan_result.model_dump(),
-        'explanations_en': analysis['explanations']['en']
+        'explanations_en': analysis['explanations']['en'],
+        'explanations_kz': analysis['explanations']['kz'],
+        'characteristics': analysis['characteristics']
     }
 
 @api_router.get("/scans")
