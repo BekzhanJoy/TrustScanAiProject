@@ -497,6 +497,33 @@ async def get_scan(scan_id: str, current_user: User = Depends(get_current_user))
     
     return scan
 
+@api_router.get("/stats")
+async def get_user_stats(current_user: User = Depends(get_current_user)):
+    """Get user statistics for profile page"""
+    scans = await db.scans.find({'user_id': current_user.id}).to_list(None)
+    
+    total_scans = len(scans)
+    
+    # Calculate risk distribution
+    risk_counts = {'low': 0, 'medium': 0, 'high': 0}
+    scan_type_counts = {}
+    
+    for scan in scans:
+        risk_counts[scan['risk_level']] += 1
+        scan_type = scan['scan_type']
+        scan_type_counts[scan_type] = scan_type_counts.get(scan_type, 0) + 1
+    
+    # Calculate average score
+    avg_score = sum(scan['trust_score'] for scan in scans) / total_scans if total_scans > 0 else 0
+    
+    return {
+        'total_scans': total_scans,
+        'average_score': round(avg_score, 1),
+        'risk_distribution': risk_counts,
+        'scan_type_distribution': scan_type_counts,
+        'member_since': current_user.created_at.isoformat()
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
