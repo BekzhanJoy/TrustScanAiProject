@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Shield, CheckCircle, AlertTriangle, Globe } from 'lucide-react';
+import { Shield, CheckCircle } from 'lucide-react';
 
 const LandingPage = ({ login, register, language, setLanguage }) => {
   const [showAuth, setShowAuth] = useState(false);
@@ -33,8 +33,7 @@ const LandingPage = ({ login, register, language, setLanguage }) => {
       noAccount: 'Нет аккаунта?',
       haveAccount: 'Есть аккаунт?',
       signUp: 'Зарегистрироваться',
-      signIn: 'Войти',
-      kazakh: 'Казахский (скоро)'
+      signIn: 'Войти'
     },
     en: {
       title: 'TrustScan AI',
@@ -54,8 +53,27 @@ const LandingPage = ({ login, register, language, setLanguage }) => {
       noAccount: "Don't have an account?",
       haveAccount: 'Already have an account?',
       signUp: 'Sign Up',
-      signIn: 'Sign In',
-      kazakh: 'Kazakh (coming soon)'
+      signIn: 'Sign In'
+    },
+    kz: {
+      title: 'TrustScan AI',
+      subtitle: 'Интернет дүкендері мен әлеуметтік аккаунттардың сенімділігін тексеріңіз',
+      features: [
+        'Интернет дүкендерін тексеру',
+        'Әлеуметтік желілерді талдау',
+        'Тәуекел есептері',
+        'Тексеру тарихы'
+      ],
+      getStarted: 'Бастау',
+      login: 'Кіру',
+      register: 'Тіркелу',
+      email: 'Email',
+      password: 'Құпия сөз',
+      fullName: 'Толық аты',
+      noAccount: 'Аккаунт жоқ па?',
+      haveAccount: 'Аккаунт бар ма?',
+      signUp: 'Тіркелу',
+      signIn: 'Кіру'
     }
   };
 
@@ -94,7 +112,11 @@ const LandingPage = ({ login, register, language, setLanguage }) => {
             >
               EN
             </button>
-            <button className="lang-btn disabled" disabled data-testid="lang-btn-kz">
+            <button
+              className={`lang-btn ${language === 'kz' ? 'active' : ''}`}
+              onClick={() => setLanguage('kz')}
+              data-testid="lang-btn-kz"
+            >
               KZ
             </button>
           </div>
