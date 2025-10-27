@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Shield, LogOut, Plus, Clock, AlertTriangle, CheckCircle } from 'lucide-react';
+import { Shield, LogOut, Plus, Clock, User, Search } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Dashboard = ({ user, logout, language, setLanguage }) => {
@@ -18,6 +18,8 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
       newScan: 'Новая проверка',
       recentScans: 'Последние проверки',
       noScans: 'У вас пока нет проверок',
+      analyze: 'Проверить',
+      profile: 'Профиль',
       scanTypes: {
         shop: 'Магазин',
         instagram: 'Instagram',
@@ -33,7 +35,9 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
         medium: 'Средний риск',
         high: 'Высокий риск'
       },
-      logout: 'Выйти'
+      logout: 'Выйти',
+      loading: 'Загрузка...',
+      loadError: 'Ошибка загрузки данных'
     },
     en: {
       dashboard: 'Dashboard',
@@ -41,6 +45,8 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
       newScan: 'New Scan',
       recentScans: 'Recent Scans',
       noScans: 'You have no scans yet',
+      analyze: 'Analyze',
+      profile: 'Profile',
       scanTypes: {
         shop: 'Shop',
         instagram: 'Instagram',
@@ -56,7 +62,36 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
         medium: 'Medium Risk',
         high: 'High Risk'
       },
-      logout: 'Logout'
+      logout: 'Logout',
+      loading: 'Loading...',
+      loadError: 'Failed to load data'
+    },
+    kz: {
+      dashboard: 'Басқару тақтасы',
+      welcome: 'Қош келдіңіз',
+      newScan: 'Жаңа тексеру',
+      recentScans: 'Соңғы тексерулер',
+      noScans: 'Сізде әлі тексерулер жоқ',
+      analyze: 'Тексеру',
+      profile: 'Профиль',
+      scanTypes: {
+        shop: 'Дүкен',
+        instagram: 'Instagram',
+        telegram: 'Telegram',
+        whatsapp: 'WhatsApp',
+        vk: 'VK',
+        facebook: 'Facebook',
+        twitter: 'Twitter',
+        tiktok: 'TikTok'
+      },
+      riskLevels: {
+        low: 'Төмен тәуекел',
+        medium: 'Орташа тәуекел',
+        high: 'Жоғары тәуекел'
+      },
+      logout: 'Шығу',
+      loading: 'Жүктелуде...',
+      loadError: 'Деректерді жүктеу қатесі'
     }
   };
 
@@ -71,7 +106,7 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
       const response = await axios.get('/scans');
       setScans(response.data);
     } catch (error) {
-      toast.error(language === 'ru' ? 'Ошибка загрузки данных' : 'Failed to load data');
+      toast.error(t.loadError);
     } finally {
       setLoading(false);
     }
@@ -115,10 +150,31 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
               >
                 EN
               </button>
-              <button className="lang-btn disabled" disabled data-testid="lang-btn-kz">
+              <button
+                className={`lang-btn ${language === 'kz' ? 'active' : ''}`}
+                onClick={() => setLanguage('kz')}
+                data-testid="lang-btn-kz"
+              >
                 KZ
               </button>
             </div>
+            <Button
+              onClick={() => navigate('/scan')}
+              className="analyze-btn"
+              data-testid="header-analyze-btn"
+            >
+              <Search className="btn-icon" />
+              {t.analyze}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate('/profile')}
+              className="profile-btn"
+              data-testid="header-profile-btn"
+            >
+              <User className="btn-icon" />
+              {t.profile}
+            </Button>
             <Button
               variant="outline"
               onClick={logout}
@@ -155,11 +211,10 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
 
             {loading ? (
               <div className="loading-state" data-testid="loading-state">
-                {language === 'ru' ? 'Загрузка...' : 'Loading...'}
+                {t.loading}
               </div>
             ) : scans.length === 0 ? (
               <Card className="empty-state" data-testid="empty-state">
-                <AlertTriangle className="empty-icon" />
                 <p className="empty-text">{t.noScans}</p>
               </Card>
             ) : (
@@ -187,7 +242,9 @@ const Dashboard = ({ user, logout, language, setLanguage }) => {
                     <div className="scan-footer">
                       <Clock className="footer-icon" />
                       <span className="scan-date" data-testid={`scan-date-${scan.id}`}>
-                        {new Date(scan.created_at).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US')}
+                        {new Date(scan.created_at).toLocaleDateString(
+                          language === 'ru' ? 'ru-RU' : language === 'kz' ? 'kk-KZ' : 'en-US'
+                        )}
                       </span>
                     </div>
                   </Card>
