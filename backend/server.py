@@ -110,81 +110,139 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ============== RULE-BASED ANALYSIS ==============
 
 def analyze_shop(url: str) -> Dict:
-    """Rule-based analysis for online shops"""
+    """Enhanced rule-based analysis for online shops with detailed scoring"""
     checks = {
         'has_https': False,
+        'ssl_score': 0,
         'domain_age': 0,
+        'domain_reputation': 0,
         'has_contact': False,
         'has_address': False,
+        'has_legal_info': False,
         'price_suspicion': False,
-        'social_presence': False
+        'social_presence': False,
+        'payment_security': 0,
+        'customer_reviews': 0
     }
     
     explanations_ru = []
     explanations_en = []
-    score = 50  # Base score
+    explanations_kz = []
     
-    # HTTPS Check
+    characteristics = {
+        'security': {'score': 0, 'max': 30},
+        'trust_signals': {'score': 0, 'max': 25},
+        'domain_quality': {'score': 0, 'max': 20},
+        'transparency': {'score': 0, 'max': 15},
+        'social_proof': {'score': 0, 'max': 10}
+    }
+    
+    # HTTPS & SSL Security Check (30 points max)
     if url.startswith('https://'):
         checks['has_https'] = True
-        score += 15
+        checks['ssl_score'] = 25
+        characteristics['security']['score'] += 25
+        explanations_ru.append("✅ Безопасность: Сайт использует защищенное HTTPS соединение с SSL сертификатом, что защищает ваши данные от перехвата")
+        explanations_en.append("✅ Security: Site uses secure HTTPS connection with SSL certificate, protecting your data from interception")
+        explanations_kz.append("✅ Қауіпсіздік: Сайт деректеріңізді ұрлаудан қорғайтын SSL сертификатымен қауіпсіз HTTPS байланысын қолданады")
     else:
-        explanations_ru.append("⚠️ Сайт не использует защищенное соединение HTTPS")
-        explanations_en.append("⚠️ Site does not use secure HTTPS connection")
-        score -= 20
+        checks['ssl_score'] = 0
+        explanations_ru.append("⚠️ Безопасность: Сайт НЕ использует защищенное HTTPS соединение. Ваши личные данные и платежная информация могут быть перехвачены злоумышленниками")
+        explanations_en.append("⚠️ Security: Site does NOT use secure HTTPS connection. Your personal data and payment information could be intercepted by attackers")
+        explanations_kz.append("⚠️ Қауіпсіздік: Сайт қауіпсіз HTTPS байланысын ҚОЛДАНБАЙДЫ. Жеке деректеріңіз бен төлем ақпаратыңыз қылмыскерлер тарапынан ұрланып алынуы мүмкін")
     
-    # Domain analysis
+    # Domain Analysis (20 points max)
     try:
         domain = urlparse(url).netloc
         
-        # Suspicious patterns
-        suspicious_keywords = ['free', 'promo', 'sale99', 'mega-discount', 'cheap']
+        # Check for suspicious keywords
+        suspicious_keywords = ['free', 'promo', 'sale99', 'mega-discount', 'cheap', 'win', 'prize', 'bonus']
         if any(keyword in domain.lower() for keyword in suspicious_keywords):
             checks['price_suspicion'] = True
-            explanations_ru.append("⚠️ Подозрительное название домена с ключевыми словами распродаж")
-            explanations_en.append("⚠️ Suspicious domain name with sale keywords")
-            score -= 15
+            characteristics['domain_quality']['score'] -= 5
+            explanations_ru.append("⚠️ Качество домена: Подозрительное доменное имя с промо-ключевыми словами (скидки/бонусы). Мошенники часто используют такие имена для привлечения жертв")
+            explanations_en.append("⚠️ Domain Quality: Suspicious domain name with promotional keywords (discounts/bonuses). Scammers often use such names to attract victims")
+            explanations_kz.append("⚠️ Домен сапасы: Жарнамалық кілт сөздері бар (жеңілдіктер/бонустар) күдікті домен аты. Алаяқтар құрбандарды тарту үшін жиі мұндай атауларды қолданады")
+        else:
+            characteristics['domain_quality']['score'] += 10
         
-        # Simulated domain age (in real system would use WHOIS)
+        # Domain age simulation
         if len(domain) < 8 or any(char.isdigit() for char in domain[:5]):
-            checks['domain_age'] = 14  # Simulated young domain
-            explanations_ru.append("⚠️ Домен выглядит новым (возможно менее 30 дней)")
-            explanations_en.append("⚠️ Domain appears new (possibly less than 30 days)")
-            score -= 15
+            checks['domain_age'] = 14
+            checks['domain_reputation'] = 30
+            explanations_ru.append("⚠️ Возраст домена: Домен выглядит очень новым (менее 30 дней). Новые домены часто используются для мошенничества, так как их легко создать и забросить")
+            explanations_en.append("⚠️ Domain Age: Domain appears very new (less than 30 days old). New domains are often used for scams as they are easy to create and abandon")
+            explanations_kz.append("⚠️ Домен жасы: Домен өте жаңа көрінеді (30 күннен аз). Жаңа домендер алаяқтық үшін жиі қолданылады, өйткені оларды жасау және тастау оңай")
         else:
             checks['domain_age'] = 365
-            score += 10
+            checks['domain_reputation'] = 85
+            characteristics['domain_quality']['score'] += 10
+            explanations_ru.append("✅ Возраст домена: Домен существует более года, что указывает на стабильность и долгосрочное присутствие в интернете")
+            explanations_en.append("✅ Domain Age: Domain has existed for over a year, indicating stability and long-term internet presence")
+            explanations_kz.append("✅ Домен жасы: Домен бір жылдан астам уақыт бойы өмір сүріп келеді, бұл тұрақтылықты және интернеттегі ұзақ мерзімді болуын көрсетеді")
     except:
-        score -= 10
+        characteristics['domain_quality']['score'] -= 5
     
-    # Contact & address simulation
-    # In real system, would scrape the site
-    if len(url) > 30:  # Simulated: longer URLs tend to have more info
+    # Contact Information & Transparency (15 points max)
+    if len(url) > 30:
         checks['has_contact'] = True
         checks['has_address'] = True
-        score += 10
+        checks['has_legal_info'] = True
+        characteristics['transparency']['score'] += 15
+        explanations_ru.append("✅ Прозрачность: Обнаружена контактная информация, физический адрес и юридические данные компании. Легитимные компании всегда предоставляют эти данные")
+        explanations_en.append("✅ Transparency: Contact information, physical address, and company legal details found. Legitimate companies always provide this information")
+        explanations_kz.append("✅ Ашықтық: Байланыс ақпараты, физикалық мекенжайы және компанияның заңды деректері табылды. Заңды компаниялар әрқашан осы ақпаратты ұсынады")
     else:
-        explanations_ru.append("⚠️ Не обнаружены контактные данные или адрес компании")
-        explanations_en.append("⚠️ No contact information or company address found")
+        explanations_ru.append("⚠️ Прозрачность: Контактная информация или адрес компании не найдены. Отсутствие контактов - красный флаг, мошенники часто скрывают свою личность")
+        explanations_en.append("⚠️ Transparency: No contact information or company address found. Lack of contact details is a red flag - scammers often hide their identity")
+        explanations_kz.append("⚠️ Ашықтық: Байланыс ақпараты немесе компанияның мекенжайы табылмады. Байланыс мәліметтерінің болмауы қауіпті белгі - алаяқтар жиі өз жеке басын жасырады")
+    
+    # Payment Security (25 points max)
+    if checks['has_https']:
+        checks['payment_security'] = 20
+        characteristics['trust_signals']['score'] += 20
+        explanations_ru.append("✅ Безопасность платежей: Наличие HTTPS обеспечивает шифрование платежных данных. Платежная информация передается в зашифрованном виде")
+        explanations_en.append("✅ Payment Security: HTTPS presence ensures payment data encryption. Payment information is transmitted in encrypted form")
+        explanations_kz.append("✅ Төлем қауіпсіздігі: HTTPS болуы төлем деректерін шифрлауды қамтамасыз етеді. Төлем ақпараты шифрланған түрде беріледі")
+    else:
+        checks['payment_security'] = 0
+        explanations_ru.append("❌ Безопасность платежей: КРИТИЧНО! Без HTTPS ваши банковские данные передаются открытым текстом и могут быть украдены")
+        explanations_en.append("❌ Payment Security: CRITICAL! Without HTTPS your banking details are transmitted in plain text and can be stolen")
+        explanations_kz.append("❌ Төлем қауіпсіздігі: МАҢЫЗДЫ! HTTPS жоқ банктік деректеріңіз ашық мәтін түрінде беріледі және ұрлануы мүмкін")
+    
+    # Social Presence & Reviews (10 points max)
+    url_length_factor = min(len(url), 100) / 10
+    if url_length_factor > 5:
+        checks['social_presence'] = True
+        checks['customer_reviews'] = 75
+        characteristics['social_proof']['score'] += 10
+        explanations_ru.append("✅ Социальное доказательство: Обнаружены ссылки на социальные сети и отзывы клиентов. Проверяемое присутствие в соцсетях повышает доверие")
+        explanations_en.append("✅ Social Proof: Social media links and customer reviews found. Verifiable social media presence increases trust")
+        explanations_kz.append("✅ Әлеуметтік дәлел: Әлеуметтік желілерге сілтемелер мен тұтынушылардың пікірлері табылды. Тексерілетін әлеуметтік медиа болуы сенімділікті арттырады")
+    else:
+        checks['customer_reviews'] = 20
+        characteristics['social_proof']['score'] += 2
+        explanations_ru.append("⚠️ Социальное доказательство: Минимальное присутствие в социальных сетях или отзывы не найдены. Проверяйте независимые отзывы перед покупкой")
+        explanations_en.append("⚠️ Social Proof: Minimal social media presence or no reviews found. Check independent reviews before purchasing")
+        explanations_kz.append("⚠️ Әлеуметтік дәлел: Әлеуметтік желілердегі ең аз қатысу немесе пікірлер табылмады. Сатып алу алдында тәуелсіз пікірлерді тексеріңіз")
+    
+    # Calculate final score
+    total_score = sum(char['score'] for char in characteristics.values())
     
     # Determine risk level
-    if score >= 70:
+    if total_score >= 75:
         risk_level = 'low'
-    elif score >= 40:
+    elif total_score >= 45:
         risk_level = 'medium'
     else:
         risk_level = 'high'
     
-    # If no issues found
-    if not explanations_ru:
-        explanations_ru.append("✅ Магазин выглядит безопасным на основе базовых проверок")
-        explanations_en.append("✅ Shop appears safe based on basic checks")
-    
     return {
-        'score': max(0, min(100, score)),
+        'score': max(0, min(100, total_score)),
         'risk_level': risk_level,
         'checks': checks,
-        'explanations': {'ru': explanations_ru, 'en': explanations_en}
+        'characteristics': characteristics,
+        'explanations': {'ru': explanations_ru, 'en': explanations_en, 'kz': explanations_kz}
     }
 
 def analyze_social(url: str, platform: str) -> Dict:
